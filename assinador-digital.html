@@ -1,559 +1,86 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Assinador Digital — AgroLimp</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/forge/1.3.1/forge.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
-<style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
-:root {
-  --navy:#0a1628; --blue:#1a3a6b; --mid:#2563a8; --light:#4a90d9;
-  --sky:#e8f2fc; --white:#ffffff; --border:#c5d8f0;
-  --muted:#5a7a9a; --success:#1a7a4a; --danger:#c0392b; --r:10px;
-}
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'Inter',sans-serif;background:var(--sky);min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:0 0 4rem}
-header{width:100%;background:linear-gradient(135deg,var(--navy) 0%,var(--blue) 100%);padding:2.5rem 1rem 2rem;text-align:center;position:relative;overflow:hidden}
-header::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 70% 50%,rgba(74,144,217,.25) 0%,transparent 65%);pointer-events:none}
-.badge{display:inline-block;font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--light);border:1px solid rgba(74,144,217,.5);padding:.25rem .8rem;border-radius:20px;margin-bottom:1rem}
-h1{font-family:'Space Grotesk',sans-serif;font-size:clamp(1.8rem,4vw,2.6rem);font-weight:700;color:var(--white);letter-spacing:-.02em;margin-bottom:.4rem}
-h1 span{color:var(--light)}
-.subtitle{color:rgba(255,255,255,.6);font-size:.9rem;font-weight:300}
-.container{width:100%;max-width:700px;padding:2rem 1rem 0;display:flex;flex-direction:column;gap:1.25rem}
-.card{background:var(--white);border:1px solid var(--border);border-radius:var(--r);padding:1.75rem;box-shadow:0 2px 12px rgba(10,22,40,.07)}
-.step-header{display:flex;align-items:center;gap:.85rem;margin-bottom:1.25rem;padding-bottom:1rem;border-bottom:1px solid var(--sky)}
-.step-num{width:34px;height:34px;background:var(--blue);border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Space Grotesk',sans-serif;font-size:.8rem;font-weight:700;color:var(--white);flex-shrink:0}
-.step-title{font-size:1rem;font-weight:600;color:var(--navy)}
-.step-desc{font-size:.78rem;color:var(--muted);margin-top:.1rem}
-.saved-notice{display:none;align-items:center;justify-content:space-between;gap:.75rem;background:#e8f5ee;border:1px solid #a8d8bb;border-radius:8px;padding:.75rem 1rem;margin-bottom:1rem}
-.saved-notice.visible{display:flex}
-.saved-notice-text{font-size:.83rem;color:#1a5c35;display:flex;align-items:center;gap:.5rem}
-.saved-notice-btns{display:flex;gap:.5rem;flex-shrink:0}
-.dropzone{border:2px dashed var(--border);border-radius:8px;padding:1.75rem;text-align:center;cursor:pointer;transition:border-color .2s,background .2s;position:relative}
-.dropzone input[type="file"]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
-.dropzone:hover,.dropzone.drag-over{border-color:var(--mid);background:var(--sky)}
-.dropzone.loaded{border-color:var(--mid);border-style:solid;background:#f0f6ff}
-.dropzone.loaded-pdf{border-color:var(--light);border-style:solid;background:#f0f6ff}
-.dz-icon{font-size:1.75rem;margin-bottom:.4rem}
-.dz-label{font-size:.85rem;color:var(--muted)}
-.dz-label strong{display:block;color:var(--navy);margin-bottom:.2rem;font-weight:600}
-.dz-filename{font-size:.78rem;color:var(--mid);margin-top:.4rem;font-weight:500}
-.file-list{display:flex;flex-direction:column;gap:.4rem;margin-top:1rem}
-.file-item{display:flex;align-items:center;justify-content:space-between;background:var(--sky);border:1px solid var(--border);border-radius:6px;padding:.5rem .85rem;font-size:.82rem}
-.file-item-name{color:var(--navy)}
-.file-item-status{font-size:.75rem;color:var(--muted)}
-.file-item-status.signing{color:#b07800}
-.file-item-status.done{color:var(--success);font-weight:600}
-.field{display:flex;flex-direction:column;gap:.4rem;margin-top:1rem}
-.field label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
-.input-wrap{position:relative;display:flex;align-items:center}
-.field input{width:100%;background:var(--white);border:1px solid var(--border);border-radius:6px;color:var(--navy);font-family:'Inter',sans-serif;font-size:.9rem;padding:.65rem .85rem;outline:none;transition:border-color .2s}
-.field input:focus{border-color:var(--mid);box-shadow:0 0 0 3px rgba(37,99,168,.1)}
-.field input[type="password"]{padding-right:2.5rem}
-.toggle-pw{position:absolute;right:.75rem;background:none;border:none;color:var(--muted);cursor:pointer;font-size:.95rem}
-.toggle-pw:hover{color:var(--navy)}
-.remember-label{display:flex;align-items:center;gap:.5rem;margin-top:.7rem;cursor:pointer;font-size:.78rem;color:var(--muted)}
-.remember-label input{accent-color:var(--mid);width:14px;height:14px}
-.cert-info{display:none;margin-top:1rem;background:var(--sky);border:1px solid var(--border);border-radius:8px;padding:1rem 1.25rem}
-.cert-info.visible{display:block}
-.cert-status-badge{display:inline-flex;align-items:center;gap:.35rem;font-size:.78rem;font-weight:600;padding:.2rem .7rem;border-radius:20px;margin-bottom:.85rem}
-.cert-status-badge.valid{background:#d4edda;color:#1a5c35}
-.cert-status-badge.expired{background:#fde8e8;color:#8b0000}
-.cert-status-badge .dot{width:7px;height:7px;border-radius:50%;background:currentColor}
-.cert-grid{display:grid;grid-template-columns:1fr 1fr;gap:.5rem .75rem}
-.cert-item{display:flex;flex-direction:column;gap:.15rem}
-.cert-key{font-size:.65rem;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
-.cert-val{font-size:.82rem;color:var(--navy);word-break:break-word}
-.btn{width:100%;padding:.85rem;border:none;border-radius:8px;font-family:'Inter',sans-serif;font-size:.9rem;font-weight:600;cursor:pointer;transition:opacity .15s,transform .1s;margin-top:1rem}
-.btn:hover{opacity:.9}
-.btn:active{transform:scale(.99)}
-.btn:disabled{opacity:.4;cursor:not-allowed}
-.btn-secondary{background:var(--sky);color:var(--blue);border:1px solid var(--border)}
-.btn-primary{background:linear-gradient(135deg,var(--blue) 0%,var(--mid) 100%);color:var(--white);position:relative;overflow:hidden}
-.btn-primary .shimmer{position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.2),transparent);transform:translateX(-100%);animation:shimmer 2.5s infinite}
-@keyframes shimmer{100%{transform:translateX(100%)}}
-.btn-sm{padding:.3rem .75rem;font-size:.78rem;font-weight:600;border:none;border-radius:6px;cursor:pointer}
-.btn-sm-primary{background:var(--blue);color:var(--white)}
-.btn-sm-ghost{background:transparent;color:var(--muted);border:1px solid var(--border)}
-.notice{background:#eef5ff;border:1px solid var(--border);border-left:3px solid var(--mid);border-radius:8px;padding:.85rem 1rem;font-size:.82rem;color:var(--blue);display:flex;gap:.6rem;align-items:flex-start}
-.progress-wrap{display:none;margin-top:1rem}
-.progress-wrap.visible{display:block}
-.progress-bg{height:5px;background:var(--sky);border-radius:3px;overflow:hidden}
-.progress-fill{height:100%;background:linear-gradient(90deg,var(--blue),var(--light));width:0%;transition:width .3s;border-radius:3px}
-.progress-label{font-size:.75rem;color:var(--muted);margin-top:.5rem}
-.error-box{display:none;margin-top:.75rem;background:#fde8e8;border:1px solid #f5b7b7;border-radius:8px;padding:.75rem 1rem;font-size:.83rem;color:var(--danger)}
-.error-box.visible{display:block}
-#result{display:none;background:var(--white);border:1px solid #a8d8bb;border-radius:var(--r);padding:1.75rem;text-align:center;box-shadow:0 2px 12px rgba(10,22,40,.07);animation:fadeUp .35s ease}
-#result.visible{display:block}
-@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-.result-icon{font-size:2.5rem;margin-bottom:.6rem}
-.result-title{font-family:'Space Grotesk',sans-serif;font-size:1.4rem;font-weight:700;color:var(--success);margin-bottom:.3rem}
-.result-sub{font-size:.83rem;color:var(--muted);margin-bottom:1.25rem}
-.download-list{display:flex;flex-direction:column;gap:.6rem}
-.btn-download{display:flex;align-items:center;justify-content:center;gap:.5rem;padding:.75rem 1.5rem;background:linear-gradient(135deg,var(--blue),var(--mid));color:var(--white);font-weight:600;font-size:.9rem;border:none;border-radius:8px;cursor:pointer;text-decoration:none;transition:opacity .15s;font-family:'Inter',sans-serif}
-.btn-download:hover{opacity:.88}
-footer{margin-top:2.5rem;text-align:center;font-size:.72rem;color:var(--muted)}
-footer a{color:var(--mid);text-decoration:none}
-</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Assinador digital – AgroLimp</title>
+<link rel="stylesheet" href="estilo.css">
+<script src="motor-assinatura.js" defer></script>
 </head>
 <body>
-<header>
-  <div class="badge">100% local · sem servidor · sem custo</div>
-  <h1>Assinador <span>Digital</span></h1>
-  <p class="subtitle">Assine PDFs com seu certificado A1 (e-CNPJ / e-CPF) · padrão ICP-Brasil</p>
-</header>
-
-<div class="container">
-
-  <!-- STEP 1 -->
-  <div class="card">
-    <div class="step-header">
-      <div class="step-num">01</div>
-      <div>
-        <div class="step-title">Certificado Digital A1</div>
-        <div class="step-desc">Arquivo .pfx ou .p12 do seu e-CNPJ ou e-CPF</div>
-      </div>
-    </div>
-    <div class="saved-notice" id="saved-cert-notice">
-      <div class="saved-notice-text">💾 Certificado salvo: <strong id="saved-cert-name"></strong></div>
-      <div class="saved-notice-btns">
-        <button class="btn-sm btn-sm-primary" onclick="loadSavedCert()">Carregar</button>
-        <button class="btn-sm btn-sm-ghost"   onclick="clearSavedCert()">Remover</button>
-      </div>
-    </div>
-    <div class="dropzone" id="dz-cert">
-      <input type="file" id="cert-file" accept=".pfx,.p12" />
-      <div class="dz-icon">🔐</div>
-      <div class="dz-label">
-        <strong>Arraste o arquivo .pfx / .p12 aqui</strong>
-        ou clique para selecionar
-      </div>
-      <div class="dz-filename" id="cert-filename"></div>
-    </div>
-    <div class="field">
-      <label>Senha do Certificado</label>
-      <div class="input-wrap">
-        <input type="password" id="cert-password" placeholder="Digite a senha do certificado" autocomplete="off" />
-        <button class="toggle-pw" onclick="togglePw()" type="button">👁</button>
-      </div>
-    </div>
-    <label class="remember-label">
-      <input type="checkbox" id="save-cert-cb" checked />
-      Lembrar certificado neste navegador (armazenado localmente)
-    </label>
-    <button class="btn btn-secondary" onclick="loadCert()">Carregar Certificado</button>
-    <div class="cert-info" id="cert-info">
-      <div class="cert-status-badge valid" id="cert-status-badge">
-        <span class="dot"></span><span id="cert-status-text">Certificado válido</span>
-      </div>
-      <div class="cert-grid" id="cert-grid"></div>
-    </div>
-    <div class="error-box" id="cert-error"></div>
-  </div>
-
-  <!-- STEP 2 -->
-  <div class="card">
-    <div class="step-header">
-      <div class="step-num">02</div>
-      <div>
-        <div class="step-title">Documentos PDF</div>
-        <div class="step-desc">Selecione um ou vários PDFs para assinar de uma vez</div>
-      </div>
-    </div>
-    <div class="dropzone" id="dz-pdf">
-      <input type="file" id="pdf-file" accept=".pdf" multiple />
-      <div class="dz-icon">📄</div>
-      <div class="dz-label">
-        <strong>Arraste um ou vários PDFs aqui</strong>
-        ou clique para selecionar
-      </div>
-      <div class="dz-filename" id="pdf-filename"></div>
-    </div>
-    <div class="file-list" id="pdf-list"></div>
-    <div class="field">
-      <label>Motivo da Assinatura (opcional)</label>
-      <input type="text" id="sign-reason" placeholder="Ex: Aprovação de contrato, Declaração..." />
-    </div>
-  </div>
-
-  <!-- STEP 3 -->
-  <div class="card">
-    <div class="step-header">
-      <div class="step-num">03</div>
-      <div>
-        <div class="step-title">Assinar Documento(s)</div>
-        <div class="step-desc">A assinatura ocorre localmente — nenhum dado sai do seu navegador</div>
-      </div>
-    </div>
-    <div class="notice">
-      🛡️&nbsp; Seu certificado e senha <strong>nunca são enviados a servidores externos</strong>. Todo processamento criptográfico acontece no seu próprio navegador.
-    </div>
-    <button class="btn btn-primary" id="btn-sign" onclick="signDocument()" disabled>
-      <span class="shimmer"></span>
-      Assinar PDF(s) com Certificado Digital
-    </button>
-    <div class="progress-wrap" id="progress-wrap">
-      <div class="progress-bg"><div class="progress-fill" id="progress-fill"></div></div>
-      <div class="progress-label" id="progress-label">Iniciando...</div>
-    </div>
-    <div class="error-box" id="sign-error"></div>
-  </div>
-
-  <!-- RESULT -->
-  <div id="result">
-    <div class="result-icon">✅</div>
-    <div class="result-title" id="result-title">Documento Assinado!</div>
-    <div class="result-sub"   id="result-sub">Assinatura digital aplicada com sucesso.</div>
-    <div class="download-list" id="download-list"></div>
-  </div>
-
-</div>
-
-<footer>
-  Processamento 100% local &nbsp;·&nbsp; PAdES / PKCS#7 &nbsp;·&nbsp;
-  ICP-Brasil &nbsp;·&nbsp; <a href="https://validar.iti.gov.br" target="_blank">validar.iti.gov.br</a>
-</footer>
-
+<main>
+<header><h1>Assinador digital</h1><p>Assine PDFs avulsos com o certificado A1 (e-CNPJ ou e-CPF). Os certificados de fumigação são assinados direto no <a href="https://agrolimp-certificados.vercel.app/admin-assinaturas">painel da AgroLimp</a>.</p></header>
+<div id="limpeza"></div>
+<section>
+  <h2>1. Certificado digital</h2>
+  <div id="cert-ok" hidden><p id="cert-txt" style="margin:0 0 12px"></p><button type="button" class="leve" id="trocar">Usar outro</button></div>
+  <form id="cert-form">
+    <label>Arquivo .pfx ou .p12<input type="file" id="pfx" accept=".pfx,.p12"></label>
+    <label>Senha do certificado<input type="password" id="senha" autocomplete="off"></label>
+    <label class="marca"><input type="checkbox" id="guardar"><span>Lembrar neste computador até o certificado vencer. Não marque em computador compartilhado.</span></label>
+    <button>Carregar certificado</button>
+    <p class="obs">O arquivo e a senha não são enviados nem guardados. Lembrar mantém só a permissão de assinar neste navegador.</p>
+  </form>
+</section>
+<section>
+  <h2>2. Documentos</h2>
+  <label>Um ou mais PDFs<input type="file" id="pdfs" accept=".pdf,application/pdf" multiple></label>
+  <label>Motivo da assinatura (opcional)<input type="text" id="motivo" maxlength="120"></label>
+  <button type="button" id="assinar" disabled>Assinar e baixar</button>
+</section>
+<div id="res" role="status"></div>
+</main>
 <script>
-const $ = id => document.getElementById(id);
-let certP12Bytes = null;
-let certForge    = null;
-let pdfFiles     = [];
-
-function setProgress(pct, label){ $('progress-fill').style.width=pct+'%'; $('progress-label').textContent=label; }
-function showError(id,msg){ const e=$(id); e.textContent=msg; e.classList.add('visible'); }
-function clearError(id)   { const e=$(id); e.textContent='';  e.classList.remove('visible'); }
-function togglePw(){ const f=$('cert-password'); f.type=f.type==='password'?'text':'password'; }
-function checkReady(){ $('btn-sign').disabled=!(certForge&&pdfFiles.length>0); }
-
-// ── Drag and drop ─────────────────────────────────────────────────────────────
-['dz-cert','dz-pdf'].forEach(id=>{
-  const el=$(id);
-  el.addEventListener('dragover', e=>{ e.preventDefault(); el.classList.add('drag-over'); });
-  el.addEventListener('dragleave',()=> el.classList.remove('drag-over'));
-  el.addEventListener('drop', e=>{
-    e.preventDefault();
-    el.classList.remove('drag-over');
-    const input = el.querySelector('input[type="file"]');
-    if(!input || !e.dataTransfer.files.length) return;
-    const dt = new DataTransfer();
-    Array.from(e.dataTransfer.files).forEach(f => dt.items.add(f));
-    input.files = dt.files;
-    input.dispatchEvent(new Event('change'));
-  });
-});
-
-// ── File pickers ──────────────────────────────────────────────────────────────
-$('cert-file').addEventListener('change', async e=>{
-  const f=e.target.files[0]; if(!f) return;
-  $('cert-filename').textContent=f.name;
-  $('dz-cert').classList.add('loaded');
-  certP12Bytes=await f.arrayBuffer();
-  certForge=null;
-  $('cert-info').classList.remove('visible');
-  clearError('cert-error');
-  window._pendingCertName=f.name;
-  checkReady();
-});
-
-$('pdf-file').addEventListener('change', async e=>{
-  const files=Array.from(e.target.files); if(!files.length) return;
-  pdfFiles=[];
-  for(const f of files){ const bytes=await f.arrayBuffer(); pdfFiles.push({name:f.name,bytes}); }
-  $('dz-pdf').classList.add('loaded-pdf');
-  $('pdf-filename').textContent=files.length===1?files[0].name:`${files.length} arquivos selecionados`;
-  $('pdf-list').innerHTML=pdfFiles.map((f,i)=>`
-    <div class="file-item">
-      <span class="file-item-name">📄 ${f.name}</span>
-      <span class="file-item-status" id="status-${i}">Aguardando</span>
-    </div>`).join('');
-  checkReady();
-});
-
-// ── Load cert ─────────────────────────────────────────────────────────────────
-function loadCert(){
-  clearError('cert-error');
-  if(!certP12Bytes){ showError('cert-error','Selecione o arquivo .pfx ou .p12 primeiro.'); return; }
-  const pw=$('cert-password').value;
-  try{
-    const p12=forge.pkcs12.pkcs12FromAsn1(forge.asn1.fromDer(forge.util.createBuffer(certP12Bytes)),false,pw);
-    const bags=p12.getBags({bagType:forge.pki.oids.certBag})[forge.pki.oids.certBag];
-    if(!bags||!bags.length) throw new Error('Nenhum certificado encontrado.');
-    certForge=bags[0].cert;
-    const sub=certForge.subject.attributes;
-    const iss=certForge.issuer.attributes;
-    const ga=(a,t)=>(a.find(x=>x.type===t)||{}).value||'—';
-    const valid=new Date()>=certForge.validity.notBefore&&new Date()<=certForge.validity.notAfter;
-    $('cert-status-badge').className='cert-status-badge '+(valid?'valid':'expired');
-    $('cert-status-text').textContent=valid?'Certificado válido':'Certificado VENCIDO';
-    $('cert-grid').innerHTML=`
-      <div class="cert-item"><span class="cert-key">Titular</span><span class="cert-val">${ga(sub,'2.5.4.3')}</span></div>
-      <div class="cert-item"><span class="cert-key">Organização</span><span class="cert-val">${ga(sub,'2.5.4.10')||ga(sub,'2.5.4.11')}</span></div>
-      <div class="cert-item"><span class="cert-key">Emitido por</span><span class="cert-val">${ga(iss,'2.5.4.3')}</span></div>
-      <div class="cert-item"><span class="cert-key">Validade</span><span class="cert-val">${new Date(certForge.validity.notBefore).toLocaleDateString('pt-BR')} – ${new Date(certForge.validity.notAfter).toLocaleDateString('pt-BR')}</span></div>`;
-    $('cert-info').classList.add('visible');
-    certForge._p12=p12; certForge._pw=pw;
-    if(certP12Bytes&&window._pendingCertName){ saveCertIfNeeded(window._pendingCertName,certP12Bytes,pw); checkSavedCert(); }
-    checkReady();
-  }catch(err){
-    showError('cert-error','❌ '+(err.message.toLowerCase().includes('password')?'Senha incorreta.':'Erro: '+err.message));
-    certForge=null; checkReady();
+const $ = id => document.getElementById(id)
+let cert = null, ocupado = false
+function mostrar(onde, tipo, titulo, textos, itens) {
+  const c = document.createElement('div'); c.className = 'aviso ' + tipo
+  const h = document.createElement('h2'); h.textContent = titulo; c.append(h)
+  ;(textos || []).forEach(t => { const p = document.createElement('p'); p.textContent = t; c.append(p) })
+  if (itens && itens.length) { const u = document.createElement('ul'); itens.forEach(t => { const l = document.createElement('li'); l.textContent = t; u.append(l) }); c.append(u) }
+  $(onde).replaceChildren(c)
+}
+function atualizar() {
+  $('cert-ok').hidden = !cert; $('cert-form').hidden = !!cert
+  if (cert) $('cert-txt').textContent = cert.nome + '. Válido até ' + cert.fim.toLocaleDateString('pt-BR') + (Assinador.situacao(cert) === 'ok' ? '.' : '. Este certificado não pode ser usado hoje.')
+  $('assinar').disabled = ocupado || !cert || Assinador.situacao(cert) !== 'ok' || !$('pdfs').files.length
+}
+document.addEventListener('DOMContentLoaded', async () => {
+  if (Assinador.limparVersaoAntiga()) mostrar('limpeza', 'medio', 'Carregue o certificado de novo', ['A versão antiga desta página deixava o certificado e a senha gravados neste navegador. Eles foram apagados daqui por segurança.'])
+  cert = await Assinador.certificadoGuardado(); atualizar()
+})
+$('cert-form').addEventListener('submit', async e => {
+  e.preventDefault()
+  const f = $('pfx').files[0]
+  if (!f) { mostrar('res', 'medio', 'Escolha o arquivo do certificado digital'); return }
+  try {
+    const c = await Assinador.abrirCertificado(await f.arrayBuffer(), $('senha').value)
+    if ($('guardar').checked) await Assinador.guardarCertificado(c)
+    cert = c; $('res').replaceChildren(); $('pfx').value = ''
+  } catch (x) { mostrar('res', 'ruim', x.message) }
+  $('senha').value = ''; atualizar()
+})
+$('trocar').addEventListener('click', async () => { cert = null; await Assinador.esquecerCertificado().catch(() => {}); atualizar() })
+$('pdfs').addEventListener('change', atualizar)
+$('assinar').addEventListener('click', async () => {
+  if (ocupado) return
+  ocupado = true; atualizar()
+  const arquivos = Array.from($('pdfs').files), bons = [], ruins = []
+  for (const f of arquivos) {
+    mostrar('res', 'medio', 'Assinando ' + (bons.length + ruins.length + 1) + ' de ' + arquivos.length + '...')
+    try {
+      const nome = f.name.replace(/\.pdf$/i, '')
+      const r = await Assinador.assinarPdf(await f.arrayBuffer(), cert, { documento: nome, motivo: $('motivo').value.trim() })
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([r.bytes], { type: 'application/pdf' })); a.download = nome + ' - assinado.pdf'
+      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 20000)
+      bons.push(f.name + '. SHA-256: ' + r.sha256)
+    } catch (x) { ruins.push(f.name + ': ' + x.message) }
   }
-}
-
-// ── localStorage cert persistence ────────────────────────────────────────────
-const LS_KEY='assinador_cert_v1';
-
-function checkSavedCert(){
-  try{
-    const d=JSON.parse(localStorage.getItem(LS_KEY));
-    if(!d) return;
-    $('saved-cert-name').textContent=d.name;
-    $('saved-cert-notice').classList.add('visible');
-  }catch(e){}
-}
-
-function loadSavedCert(){
-  try{
-    const d=JSON.parse(localStorage.getItem(LS_KEY));
-    const bin=atob(d.pfx);
-    const buf=new Uint8Array(bin.length);
-    for(let i=0;i<bin.length;i++) buf[i]=bin.charCodeAt(i);
-    certP12Bytes=buf.buffer;
-    $('cert-filename').textContent=d.name;
-    $('dz-cert').classList.add('loaded');
-    $('cert-password').value=d.pw||'';
-    window._pendingCertName=d.name;
-    if(d.pw) loadCert();
-  }catch(e){ alert('Erro ao carregar certificado salvo: '+e.message); }
-}
-
-function clearSavedCert(){
-  localStorage.removeItem(LS_KEY);
-  $('saved-cert-notice').classList.remove('visible');
-}
-
-function saveCertIfNeeded(name,buf,pw){
-  if(!$('save-cert-cb').checked) return;
-  try{
-    const b=new Uint8Array(buf);
-    let s='';
-    b.forEach(x=>s+=String.fromCharCode(x));
-    localStorage.setItem(LS_KEY,JSON.stringify({name,pfx:btoa(s),pw}));
-  }catch(e){}
-}
-
-window.addEventListener('DOMContentLoaded', checkSavedCert);
-
-// ── QR generator ──────────────────────────────────────────────────────────────
-async function generateQRPng(text,size){
-  return new Promise((resolve,reject)=>{
-    try{
-      if(typeof QRious==='undefined'){reject(new Error('QRious not loaded'));return;}
-      const c=document.createElement('canvas');
-      new QRious({element:c,value:text,size,backgroundAlpha:1,foreground:'#000000',background:'#ffffff',padding:4});
-      c.toBlob(blob=>{
-        if(!blob){reject(new Error('toBlob failed'));return;}
-        blob.arrayBuffer().then(b=>resolve(new Uint8Array(b))).catch(reject);
-      },'image/png');
-    }catch(e){reject(e);}
-  });
-}
-
-// ── Sign (batch) ──────────────────────────────────────────────────────────────
-async function signDocument(){
-  clearError('sign-error');
-  $('result').classList.remove('visible');
-  $('download-list').innerHTML='';
-
-  const p12    = certForge._p12;
-  const reason = $('sign-reason').value.trim()||'Assinatura Digital';
-  const pwWrap = $('progress-wrap');
-  pwWrap.classList.add('visible');
-
-  try{
-    const keyBags=p12.getBags({bagType:forge.pki.oids.pkcs8ShroudedKeyBag})[forge.pki.oids.pkcs8ShroudedKeyBag];
-    if(!keyBags||!keyBags.length) throw new Error('Chave privada não encontrada.');
-    const privateKey=keyBags[0].key;
-    const certBagsAll=p12.getBags({bagType:forge.pki.oids.certBag})[forge.pki.oids.certBag];
-    const certs=certBagsAll.map(b=>b.cert);
-    const signerCert=certs[0];
-
-    const {PDFDocument,rgb,StandardFonts,PageSizes}=PDFLib;
-    const ga=(a,t)=>(a.find(x=>x.type===t)||{}).value||'';
-    const name  =ga(signerCert.subject.attributes,'2.5.4.3')||'Signatário';
-    const issuer=ga(signerCert.issuer.attributes,'2.5.4.3')||'AC ICP-Brasil';
-
-    let cnpjVal='';
-    try{ signerCert.extensions.forEach(ext=>{ const m=JSON.stringify(ext).match(/\d{14}/); if(m&&!cnpjVal) cnpjVal=m[0]; }); }catch(e){}
-
-    const now     = new Date();
-    const dateStr = now.toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});
-    const total   = pdfFiles.length;
-    const results = [];
-
-    for(let idx=0;idx<total;idx++){
-      const file=pdfFiles[idx];
-      const statusEl=$(`status-${idx}`);
-      if(statusEl){ statusEl.textContent='Assinando...'; statusEl.className='file-item-status signing'; }
-      setProgress(Math.round((idx/total)*80)+5,`Assinando ${idx+1} de ${total}: ${file.name}`);
-
-      // 1. Build complete PDF with protocol page
-      const pdfDoc=await PDFDocument.load(file.bytes,{ignoreEncryption:true});
-      const font   =await pdfDoc.embedFont(StandardFonts.HelveticaBold);
-      const fontReg=await pdfDoc.embedFont(StandardFonts.Helvetica);
-
-      // Protocol code from timestamp
-      const tsHex=now.getTime().toString(16).toUpperCase().padStart(12,'0');
-      const proto='AS'+tsHex.slice(0,4)+'-'+tsHex.slice(4,8)+'-'+tsHex.slice(8,12)+'-'+idx.toString(16).padStart(4,'0').toUpperCase();
-
-      const baseURL=window.location.href.replace(/assinador-digital\.html.*$/,'verificador.html');
-      const params=new URLSearchParams({
-        n:name, d:dateStr, ac:issuer, p:proto, dn:file.name,
-        ...(reason!=='Assinatura Digital'?{m:reason}:{}),
-        ...(cnpjVal?{c:cnpjVal}:{})
-      });
-      const verifyURL=`${baseURL}?${params.toString()}`;
-
-      let qrImg=null;
-      try{ qrImg=await generateQRPng(verifyURL,150); }catch(e){}
-
-      const W=595,H=842,M=50;
-      const C=(r,g,b)=>rgb(r,g,b);
-      const pg=pdfDoc.addPage(PageSizes.A4);
-
-      pg.drawRectangle({x:0,y:0,width:W,height:H,color:C(1,1,1)});
-      pg.drawRectangle({x:0,y:H-7,width:W,height:7,color:C(.1,.23,.42)});
-      pg.drawRectangle({x:M,y:H-70,width:60,height:55,borderColor:C(.1,.23,.42),borderWidth:1.5,color:C(.93,.96,1)});
-      pg.drawText('ICP',{x:M+10,y:H-38,size:14,font,color:C(.1,.23,.42)});
-      pg.drawText('Brasil',{x:M+8,y:H-54,size:8,font:fontReg,color:C(.1,.23,.42)});
-      pg.drawText('Cert. Digital',{x:M+4,y:H-65,size:5.5,font:fontReg,color:C(.4,.4,.4)});
-      pg.drawText('PROTOCOLO DE ASSINATURA(S)',{x:M+75,y:H-45,size:14,font,color:C(.07,.15,.3)});
-      pg.drawLine({start:{x:M,y:H-80},end:{x:W-M,y:H-80},thickness:.8,color:C(.7,.7,.7)});
-      pg.drawText('O documento foi proposto para assinatura digital. Para verificar a autenticidade,',{x:M,y:H-100,size:8.5,font:fontReg,color:C(.15,.15,.15)});
-      pg.drawText('escaneie o QR Code ao lado ou acesse: verificador.agrolimp.com',{x:M,y:H-114,size:8.5,font:fontReg,color:C(.15,.15,.15)});
-      pg.drawText('Codigo para verificacao:',{x:M,y:H-145,size:9,font:fontReg,color:C(.2,.2,.2)});
-      pg.drawText(proto,{x:M+165,y:H-145,size:13,font,color:C(.07,.15,.3)});
-      pg.drawLine({start:{x:M,y:H-162},end:{x:W-M,y:H-162},thickness:.5,color:C(.8,.8,.8)});
-      pg.drawText(`O(s) nome(s) indicado(s) para assinatura e seu(s) status em ${dateStr} :`,{x:M,y:H-180,size:8.5,font:fontReg,color:C(.2,.2,.2)});
-      pg.drawRectangle({x:M,y:H-207,width:12,height:12,color:C(.1,.23,.42)});
-      pg.drawText('OK',{x:M+1,y:H-204,size:5.5,font,color:C(1,1,1)});
-      pg.drawText(name,{x:M+18,y:H-200,size:9,font,color:C(.07,.15,.3)});
-      pg.drawText(`em ${dateStr} UTC-03:00`,{x:M+18,y:H-213,size:8,font:fontReg,color:C(.3,.3,.3)});
-      pg.drawText(`Tipo: Certificado Digital - ${issuer}`,{x:M+18,y:H-226,size:8,font:fontReg,color:C(.3,.3,.3)});
-      if(reason!=='Assinatura Digital') pg.drawText(`Motivo: ${reason}`,{x:M+18,y:H-239,size:8,font:fontReg,color:C(.3,.3,.3)});
-      pg.drawLine({start:{x:M,y:H-254},end:{x:W-M,y:H-254},thickness:.5,color:C(.8,.8,.8)});
-      pg.drawText('Evidencias',{x:M,y:H-272,size:10,font,color:C(.1,.1,.1)});
-      pg.drawText('Geolocation:',{x:M,y:H-290,size:8.5,font,color:C(.2,.2,.2)});
-      pg.drawText('Location not shared by user.',{x:M+85,y:H-290,size:8.5,font:fontReg,color:C(.2,.2,.2)});
-      pg.drawText('IP:',{x:M,y:H-306,size:8.5,font,color:C(.2,.2,.2)});
-      pg.drawText('Processamento local (navegador)',{x:M+85,y:H-306,size:8.5,font:fontReg,color:C(.2,.2,.2)});
-      pg.drawText('AC:',{x:M,y:H-322,size:8.5,font,color:C(.2,.2,.2)});
-      pg.drawText(issuer,{x:M+85,y:H-322,size:8.5,font:fontReg,color:C(.1,.23,.42)});
-
-      if(qrImg){
-        try{
-          const qi=await pdfDoc.embedPng(qrImg);
-          const qs=120,qx=W-M-qs,qy=H-77-qs;
-          pg.drawRectangle({x:qx-4,y:qy-4,width:qs+8,height:qs+8,color:C(1,1,1),borderColor:C(.8,.8,.8),borderWidth:.8});
-          pg.drawImage(qi,{x:qx,y:qy,width:qs,height:qs});
-          pg.drawText('Aponte a camera',{x:qx+8,y:qy-12,size:6.5,font:fontReg,color:C(.4,.4,.4)});
-          pg.drawText('para verificar',{x:qx+14,y:qy-22,size:6.5,font:fontReg,color:C(.4,.4,.4)});
-        }catch(e){}
-      }
-
-      pg.drawLine({start:{x:M,y:40},end:{x:W-M,y:40},thickness:.5,color:C(.8,.8,.8)});
-      pg.drawText('Documento assinado digitalmente. Processamento 100% local — nenhum dado enviado a servidores externos.',{x:M,y:28,size:6.5,font:fontReg,color:C(.5,.5,.5)});
-      pg.drawText(`Gerado em: ${dateStr} | verificador.agrolimp.com`,{x:M,y:18,size:6.5,font:fontReg,color:C(.5,.5,.5)});
-
-      // 2. Serialize complete PDF
-      setProgress(Math.round((idx/total)*80)+20,'Salvando PDF...');
-      const completePdfBytes=await pdfDoc.save({useObjectStreams:false});
-
-      // 3. Compute SHA-256 of the FINAL complete PDF
-      setProgress(Math.round((idx/total)*80)+30,'Calculando hash...');
-      const hashBuf=await crypto.subtle.digest('SHA-256',completePdfBytes);
-      const hashHex=Array.from(new Uint8Array(hashBuf)).map(b=>b.toString(16).padStart(2,'0').toUpperCase()).join('');
-
-      // 4. Build PKCS#7 signature
-      setProgress(Math.round((idx/total)*80)+50,'Assinando criptograficamente...');
-      const p7=forge.pkcs7.createSignedData();
-      p7.content=forge.util.createBuffer(completePdfBytes);
-      p7.addCertificate(signerCert);
-      certs.slice(1).forEach(c=>p7.addCertificate(c));
-      p7.addSigner({
-        key:privateKey, certificate:signerCert,
-        digestAlgorithm:forge.pki.oids.sha256,
-        authenticatedAttributes:[
-          {type:forge.pki.oids.contentType, value:forge.pki.oids.data},
-          {type:forge.pki.oids.messageDigest},
-          {type:forge.pki.oids.signingTime, value:now},
-          ...(reason?[{type:'1.2.840.113549.1.9.13',value:reason}]:[])
-        ]
-      });
-      p7.sign({detached:true});
-
-      // 5. Embed signature + hash as attachment
-      setProgress(Math.round((idx/total)*80)+70,'Incorporando assinatura...');
-      const p7b64=forge.util.encode64(forge.asn1.toDer(p7.toAsn1()).getBytes());
-      const finalDoc=await PDFDocument.load(completePdfBytes);
-
-      // Embed the signature file
-      finalDoc.attach(new TextEncoder().encode(p7b64),'assinatura.p7s.b64',{
-        mimeType:'application/pkcs7-signature',
-        description:`Assinatura CMS - ${name} - ${dateStr}`,
-        creationDate:now, modificationDate:now
-      });
-
-      // Embed the hash as a separate verifiable file
-      const hashRecord=JSON.stringify({
-        hash:hashHex, algoritmo:'SHA-256',
-        signatario:name, issuer, data:dateStr,
-        protocolo:proto, arquivo:file.name
-      });
-      finalDoc.attach(new TextEncoder().encode(hashRecord),'hash-verificacao.json',{
-        mimeType:'application/json',
-        description:`Hash SHA-256 para verificacao - ${proto}`,
-        creationDate:now, modificationDate:now
-      });
-
-      finalDoc.setTitle(`Documento Assinado - ${name}`);
-      finalDoc.setAuthor(name);
-      finalDoc.setSubject(`Assinado digitalmente em ${dateStr}`);
-      finalDoc.setCreator('Assinador Digital AgroLimp');
-
-      setProgress(Math.round((idx/total)*80)+85,'Finalizando...');
-      const signed=await finalDoc.save({useObjectStreams:false});
-
-      const outName=file.name.replace(/\.pdf$/i,'')+'_assinado.pdf';
-      const url=URL.createObjectURL(new Blob([signed],{type:'application/pdf'}));
-      results.push({url,outName,hashHex,proto});
-
-      if(statusEl){ statusEl.textContent='Assinado ✓'; statusEl.className='file-item-status done'; }
-    }
-
-    setProgress(100,`${total} documento(s) assinado(s)!`);
-    const dl=$('download-list');
-    results.forEach(r=>{
-      const a=document.createElement('a');
-      a.href=r.url; a.download=r.outName; a.className='btn-download';
-      a.textContent='⬇ '+r.outName;
-      dl.appendChild(a);
-    });
-    $('result-title').textContent=total>1?`${total} Documentos Assinados!`:'Documento Assinado!';
-    $('result-sub').textContent=`Assinatura de "${name}" aplicada em ${dateStr}.`;
-    $('result').classList.add('visible');
-    setTimeout(()=>pwWrap.classList.remove('visible'),1500);
-
-  }catch(err){
-    console.error(err);
-    showError('sign-error','❌ Erro ao assinar: '+err.message);
-    $('progress-wrap').classList.remove('visible');
-  }
-}
+  ocupado = false; atualizar()
+  if (!ruins.length) mostrar('res', 'bom', bons.length === 1 ? 'PDF assinado e baixado' : bons.length + ' PDFs assinados e baixados', [], bons)
+  else mostrar('res', bons.length ? 'medio' : 'ruim', bons.length ? 'Alguns arquivos não foram assinados' : 'Nenhum arquivo foi assinado', bons.length ? ['Assinados e baixados: ' + bons.length + '.'] : [], ruins)
+})
 </script>
 </body>
 </html>
