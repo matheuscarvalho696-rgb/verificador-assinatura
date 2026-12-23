@@ -3,84 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="referrer" content="no-referrer">
 <title>Assinador digital – AgroLimp</title>
 <link rel="stylesheet" href="estilo.css">
-<script src="motor-assinatura.js" defer></script>
 </head>
 <body>
 <main>
-<header><h1>Assinador digital</h1><p>Assine PDFs avulsos com o certificado A1 (e-CNPJ ou e-CPF). Os certificados de fumigação são assinados direto no <a href="https://agrolimp-certificados.vercel.app/admin-assinaturas">painel da AgroLimp</a>.</p></header>
-<div id="limpeza"></div>
-<section>
-  <h2>1. Certificado digital</h2>
-  <div id="cert-ok" hidden><p id="cert-txt" style="margin:0 0 12px"></p><button type="button" class="leve" id="trocar">Usar outro</button></div>
-  <form id="cert-form">
-    <label>Arquivo .pfx ou .p12<input type="file" id="pfx" accept=".pfx,.p12"></label>
-    <label>Senha do certificado<input type="password" id="senha" autocomplete="off"></label>
-    <label class="marca"><input type="checkbox" id="guardar"><span>Lembrar neste computador até o certificado vencer. Não marque em computador compartilhado.</span></label>
-    <button>Carregar certificado</button>
-    <p class="obs">O arquivo e a senha não são enviados nem guardados. Lembrar mantém só a permissão de assinar neste navegador.</p>
-  </form>
-</section>
-<section>
-  <h2>2. Documentos</h2>
-  <label>Um ou mais PDFs<input type="file" id="pdfs" accept=".pdf,application/pdf" multiple></label>
-  <label>Motivo da assinatura (opcional)<input type="text" id="motivo" maxlength="120"></label>
-  <button type="button" id="assinar" disabled>Assinar e baixar</button>
-</section>
-<div id="res" role="status"></div>
+<header><h1>Assinador digital</h1><p>A assinatura agora é feita dentro do painel da AgroLimp, só com login de administrador.</p></header>
+<p><a href="https://agrolimp-certificados.vercel.app/admin-assinaturas">Abrir o painel</a></p>
+<p><a href="verificador.html">Conferir um documento assinado</a></p>
 </main>
 <script>
-const $ = id => document.getElementById(id)
-let cert = null, ocupado = false
-function mostrar(onde, tipo, titulo, textos, itens) {
-  const c = document.createElement('div'); c.className = 'aviso ' + tipo
-  const h = document.createElement('h2'); h.textContent = titulo; c.append(h)
-  ;(textos || []).forEach(t => { const p = document.createElement('p'); p.textContent = t; c.append(p) })
-  if (itens && itens.length) { const u = document.createElement('ul'); itens.forEach(t => { const l = document.createElement('li'); l.textContent = t; u.append(l) }); c.append(u) }
-  $(onde).replaceChildren(c)
-}
-function atualizar() {
-  $('cert-ok').hidden = !cert; $('cert-form').hidden = !!cert
-  if (cert) $('cert-txt').textContent = cert.nome + '. Válido até ' + cert.fim.toLocaleDateString('pt-BR') + (Assinador.situacao(cert) === 'ok' ? '.' : '. Este certificado não pode ser usado hoje.')
-  $('assinar').disabled = ocupado || !cert || Assinador.situacao(cert) !== 'ok' || !$('pdfs').files.length
-}
-document.addEventListener('DOMContentLoaded', async () => {
-  if (Assinador.limparVersaoAntiga()) mostrar('limpeza', 'medio', 'Carregue o certificado de novo', ['A versão antiga desta página deixava o certificado e a senha gravados neste navegador. Eles foram apagados daqui por segurança.'])
-  cert = await Assinador.certificadoGuardado(); atualizar()
-})
-$('cert-form').addEventListener('submit', async e => {
-  e.preventDefault()
-  const f = $('pfx').files[0]
-  if (!f) { mostrar('res', 'medio', 'Escolha o arquivo do certificado digital'); return }
-  try {
-    const c = await Assinador.abrirCertificado(await f.arrayBuffer(), $('senha').value)
-    if ($('guardar').checked) await Assinador.guardarCertificado(c)
-    cert = c; $('res').replaceChildren(); $('pfx').value = ''
-  } catch (x) { mostrar('res', 'ruim', x.message) }
-  $('senha').value = ''; atualizar()
-})
-$('trocar').addEventListener('click', async () => { cert = null; await Assinador.esquecerCertificado().catch(() => {}); atualizar() })
-$('pdfs').addEventListener('change', atualizar)
-$('assinar').addEventListener('click', async () => {
-  if (ocupado) return
-  ocupado = true; atualizar()
-  const arquivos = Array.from($('pdfs').files), bons = [], ruins = []
-  for (const f of arquivos) {
-    mostrar('res', 'medio', 'Assinando ' + (bons.length + ruins.length + 1) + ' de ' + arquivos.length + '...')
-    try {
-      const nome = f.name.replace(/\.pdf$/i, '')
-      const r = await Assinador.assinarPdf(await f.arrayBuffer(), cert, { documento: nome, motivo: $('motivo').value.trim() })
-      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([r.bytes], { type: 'application/pdf' })); a.download = nome + ' - assinado.pdf'
-      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 20000)
-      bons.push(f.name + '. SHA-256: ' + r.sha256)
-    } catch (x) { ruins.push(f.name + ': ' + x.message) }
-  }
-  ocupado = false; atualizar()
-  if (!ruins.length) mostrar('res', 'bom', bons.length === 1 ? 'PDF assinado e baixado' : bons.length + ' PDFs assinados e baixados', [], bons)
-  else mostrar('res', bons.length ? 'medio' : 'ruim', bons.length ? 'Alguns arquivos não foram assinados' : 'Nenhum arquivo foi assinado', bons.length ? ['Assinados e baixados: ' + bons.length + '.'] : [], ruins)
-})
+// A versao antiga desta pagina deixava o certificado e a senha gravados no navegador: apaga.
+try { localStorage.removeItem('assinador_cert_v1') } catch (_) {}
 </script>
 </body>
 </html>
